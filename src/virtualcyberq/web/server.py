@@ -30,6 +30,8 @@ from virtualcyberq.web.admin_app import build_admin_app
 from virtualcyberq.web.device_app import build_device_app
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from collections.abc import Callable, Coroutine
+
     from fastapi import FastAPI
 
     from virtualcyberq.core.simulation import Simulation
@@ -321,11 +323,13 @@ def run_servers(
     admin_port: int = 9000,
     host: str = "0.0.0.0",
     tick: bool = True,
+    log_level: str = "info",
+    status_task: Callable[[asyncio.Event], Coroutine[Any, Any, None]] | None = None,
 ) -> None:
     """Serve both planes on fixed ports until interrupted (the CLI path).
 
     Blocks the calling thread, running uvicorn for both apps plus the background
-    tick task on one event loop.
+    tick task and optional status-bar task on one event loop.
 
     Args:
         sim: The shared :class:`~virtualcyberq.core.simulation.Simulation`.
@@ -333,6 +337,9 @@ def run_servers(
         admin_port: The admin-plane TCP port.
         host: Bind address.
         tick: Whether to run the background physics tick loop.
+        log_level: Uvicorn log level (default ``"info"``).
+        status_task: Optional coroutine factory receiving the stop event for a
+            live terminal status bar.
     """
     import uvicorn
 
@@ -344,7 +351,7 @@ def run_servers(
             device_app,
             host=host,
             port=device_port,
-            log_level="info",
+            log_level=log_level,
             server_header=False,
             date_header=False,
         )
@@ -352,16 +359,24 @@ def run_servers(
             admin_app,
             host=host,
             port=admin_port,
-            log_level="info",
+            log_level=log_level,
         )
         device_server = uvicorn.Server(device_cfg)
         admin_server = uvicorn.Server(admin_cfg)
-        tasks = [
+        server_tasks = [
             asyncio.create_task(device_server.serve()),
             asyncio.create_task(admin_server.serve()),
         ]
+        bg_tasks: list[asyncio.Task[None]] = []
         if tick:
-            tasks.append(asyncio.create_task(_tick_loop(sim, stop_event)))
-        await asyncio.gather(*tasks)
+            bg_tasks.append(asyncio.create_task(_tick_loop(sim, stop_event)))
+        if status_task is not None:
+            bg_tasks.append(asyncio.create_task(status_task(stop_event)))
+        try:
+            await asyncio.gather(*server_tasks)
+        finally:
+            stop_event.set()
+            if bg_tasks:
+                await asyncio.gather(*bg_tasks, return_exceptions=True)
 
     asyncio.run(_serve())

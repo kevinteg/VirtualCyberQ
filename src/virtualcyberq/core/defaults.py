@@ -6,7 +6,7 @@ Two reset modes exist (per DESIGN section 9 admin API and PROTOCOL section 12):
 * :func:`factory_state` -- the verified BBQ Guru factory defaults, with generic
   probe labels (``Cook``/``Food1``/``Food2``/``Food3``) and factory setpoints.
 * :func:`demo_state` -- the shipped illustrative values (Big Green Egg / Chicken
-  Quarters 155 / Beef Brisket 180 / Pork Chop 160). These are demo seeds, NOT
+  Quarters 155 / Beef Brisket 180 / Pork Chop 160). These are demo seeds, not
   factory defaults.
 
 Every temperature constant here is expressed as internal tenths-of-degF.
@@ -107,7 +107,7 @@ FACTORY_FOOD1_NAME = "Food1"
 FACTORY_FOOD2_NAME = "Food2"
 FACTORY_FOOD3_NAME = "Food3"
 
-# --- Shipped demo values (NOT factory) --------------------------------------
+# --- Shipped demo values (not factory) --------------------------------------
 DEMO_COOK_NAME = "Big Green Egg"
 DEMO_FOOD1_NAME = "Chicken Quarters"
 DEMO_FOOD1_SET = 1550  # 155.0 degF

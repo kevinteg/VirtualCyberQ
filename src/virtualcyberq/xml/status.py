@@ -9,7 +9,7 @@ tenths-of-degF, an open probe as the literal string ``OPEN``, and each
 
 The document opens with ``<nutcstatus>`` and then the device's verbatim two-line
 temperature comment block -- the comments live *inside* the root element, indented
-like the data (3 spaces). Aligned to a captured real v1.7 unit; note it does NOT
+like the data (3 spaces). Aligned to a captured real v1.7 unit; note it does not
 emit a ``FAN_SHORTED`` element on this firmware.
 """
 
