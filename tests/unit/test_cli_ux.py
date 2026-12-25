@@ -134,6 +134,17 @@ class TestCheckAndUnknownExit:
         assert code == 0
         assert err == ""
         assert "healthy" in out
+        assert "2 pass" in out
+        assert "virtual-cyberq --check --all" in out
+
+    def test_check_all_renders_row_labels_and_findings(self) -> None:
+        code, out, err = _run(["--check", "--all", "--persona", "1.7"])
+        assert code == 0
+        assert err == ""
+        assert "ports" in out
+        assert "device 8080, admin 9000" in out
+        assert "persona" in out
+        assert "firmware 1.7 byte-verified" in out
 
     def test_unrecognized_persona_unknown_never_exits_zero(self) -> None:
         code, out, err = _run(["--check", "--persona", "9.9"])
@@ -141,6 +152,10 @@ class TestCheckAndUnknownExit:
         assert err == ""
         assert "?" in out
         assert "unknown" in out
+        assert "nothing needs you" not in out
+        assert "1 check could not be read" in out
+        assert "persona" in out
+        assert "firmware 9.9" in out
 
     def test_unrecognized_persona_json_preserves_exit_3(self) -> None:
         code, out, err = _run(["--check", "--persona", "9.9", "--json"])
@@ -152,8 +167,12 @@ class TestCheckAndUnknownExit:
         assert payload["exit_code"] == 3
 
     def test_fail_outranks_unknown(self) -> None:
-        code, _, _ = _run(["--check", "--persona", "9.9", "--scenario", "missing_xyz"])
+        code, out, _ = _run(["--check", "--persona", "9.9", "--scenario", "missing_xyz"])
         assert code == 1
+        assert "nothing needs you" not in out
+        assert "1 check needs you" in out
+        assert "scenario" in out
+        assert "missing_xyz" in out
 
 
 class TestEmulatorLiveStatusBar:

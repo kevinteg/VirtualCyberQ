@@ -475,10 +475,28 @@ def _run_check(args: argparse.Namespace, term: Any) -> int:
         term.json({"grade": grade, "exit_code": exit_code, "checks": rows})
         return exit_code
 
+    reading_rows = [
+        {
+            "state": row["state"],
+            "label": row["name"],
+            "finding": row["detail"],
+            "fix": row.get("fix", ""),
+        }
+        for row in rows
+    ]
+    need = sum(1 for o in outcomes if o in ("fail", "warn"))
+    unknown = sum(1 for o in outcomes if o == "unknown")
+    passed = sum(1 for o in outcomes if o == "ok")
+    more = "virtual-cyberq --check --all" if (not args.all and passed > 0) else ""
+
     term.reading(
         header="virtual-cyberq check",
         grade=grade,
-        rows=rows,
+        rows=reading_rows,
+        need=need,
+        unknown=unknown,
+        passed=passed,
+        more=more,
         all_rows=args.all,
         command_openings=("virtual-cyberq",),
     )
